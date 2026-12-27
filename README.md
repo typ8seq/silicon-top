@@ -153,4 +153,16 @@ Pushing a `v*` tag builds the release and updates the Homebrew formula.
 
 ## License
 
-[MIT](LICENSE). mactop is a separate project with its own MIT license.
+[MIT](LICENSE).
+
+## Credits
+
+- [mactop](https://github.com/metaspartan/mactop) by Carsen Klock provides all
+  the Apple Silicon readings. It is a separate MIT-licensed program that
+  silicon-top runs; none of its code is included here.
+- [Bubble Tea](https://github.com/charmbracelet/bubbletea),
+  [Bubbles](https://github.com/charmbracelet/bubbles) and
+  [Lip Gloss](https://github.com/charmbracelet/lipgloss) by Charm draw the interface.
+
+Licenses for all bundled libraries are in
+[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

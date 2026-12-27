@@ -38,6 +38,7 @@ class SiliconTop < Formula
 
   def install
     bin.install "silicon-top"
+    prefix.install "THIRD_PARTY_LICENSES"
   end
 
   test do

@@ -25,6 +25,7 @@ archives:
     files:
       - README.md
       - LICENSE
+      - THIRD_PARTY_LICENSES
       - docs/prometheus.md
 
 checksum:
