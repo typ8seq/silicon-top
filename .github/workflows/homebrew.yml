@@ -1,0 +1,27 @@
+name: homebrew
+
+# Install the published release the way the README says to.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      HOMEBREW_NO_ASK: 1
+      FORMULA: typ8seq/silicon-top/silicon-top
+    steps:
+      - run: brew tap typ8seq/silicon-top https://github.com/typ8seq/silicon-top
+      - run: brew trust --formula "$FORMULA" || echo "this Homebrew has no trust command"
+      - run: brew install "$FORMULA"
+      - run: brew test "$FORMULA"
+      - run: silicon-top --version
+      - run: mactop --version
