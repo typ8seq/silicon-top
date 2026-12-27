@@ -1,0 +1,156 @@
+# silicon-top
+
+[![ci](https://github.com/typ8seq/silicon-top/actions/workflows/ci.yml/badge.svg)](https://github.com/typ8seq/silicon-top/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/typ8seq/silicon-top)](https://github.com/typ8seq/silicon-top/releases/latest)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+An nvtop-style terminal monitor for Apple Silicon Macs: CPU clusters, GPU,
+power, memory bandwidth, temperatures, fans and processes on one screen, for
+this Mac or for several Macs over ssh.
+
+![silicon-top overview](docs/img/overview.gif)
+
+The readings come from [mactop](https://github.com/metaspartan/mactop).
+silicon-top runs it in the background, keeps a rolling history and draws the
+result. It doesn't need root.
+
+## Install
+
+### Homebrew
+
+```sh
+brew tap typ8seq/silicon-top https://github.com/typ8seq/silicon-top
+brew install typ8seq/silicon-top/silicon-top
+```
+
+On Apple Silicon this also installs mactop. To upgrade later, run
+`brew update && brew upgrade silicon-top`.
+
+### Download
+
+Get the archive for your Mac from the
+[latest release](https://github.com/typ8seq/silicon-top/releases/latest):
+`darwin_arm64` for Apple Silicon, `darwin_amd64` for Intel. Then:
+
+```sh
+tar xzf silicon-top_*_darwin_arm64.tar.gz
+xattr -d com.apple.quarantine silicon-top 2>/dev/null   # if a browser downloaded it
+sudo mkdir -p /usr/local/bin && sudo mv silicon-top /usr/local/bin/
+brew install mactop                                     # Apple Silicon only
+```
+
+The binaries are not notarized by Apple, so macOS blocks a browser download
+until the quarantine flag is removed. Homebrew installs are not affected.
+
+### From source
+
+With a current Go toolchain:
+
+```sh
+go install github.com/typ8seq/silicon-top/cmd/silicon-top@latest
+```
+
+## Use
+
+```sh
+silicon-top                                          # this Mac
+silicon-top --remote me@mac-mini                     # another Mac, over ssh
+silicon-top --remote me@mac-mini --remote me@studio  # several; switch with 1-9
+silicon-top --theme nord --interval 500ms --history 10m
+```
+
+### Keys
+
+| Key | Action |
+|---|---|
+| `tab` / `shift+tab` | move focus between panels |
+| `p` | expand the process list |
+| `t` | expand temperatures |
+| `/` | filter processes by command or PID (`esc` clears) |
+| `s` | change process sort: CPU, GPU, memory %, RSS, PID |
+| `i` | volumes, listening ports, Thunderbolt, RDMA, Neural Engine |
+| `1`–`9`, `[`, `]` | switch host |
+| `?` | help |
+| `q` | quit |
+
+![process list](docs/img/processes.png)
+
+### Options
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--remote user@host` | | monitor a Mac over ssh (repeatable) |
+| `--interval` | `1s` | time between samples (minimum `100ms`) |
+| `--history` | `5m` | how much history the graphs keep |
+| `--theme` | `catppuccin-mocha` | `catppuccin-mocha`, `dracula`, `nord` or `mono` |
+| `--temp-warn` / `--temp-crit` | `85` / `95` | temperature alert thresholds, °C |
+| `--mactop` | | path to mactop, if it isn't found automatically |
+| `--sudo` | off | run mactop with `sudo -n`; see below |
+| `--no-fallback` | off | don't use the Intel probe |
+| `--replay file [--loop]` | | play back a recorded capture |
+| `--version` | | print the version |
+
+## What it shows
+
+- **CPU:** use and frequency per cluster, plus a bar for each core
+- **GPU:** use, frequency, power and temperature
+- **Power:** whole-machine total, SoC total, and a stacked graph by component.
+  "Other" is everything outside the CPU, GPU, Neural Engine and memory.
+- **Memory:** use, swap, compression, pressure, and DRAM read/write bandwidth
+- **Temperatures and fans:** grouped sensors, with fan speed against target
+- **Network and disk:** throughput and the Wi-Fi link
+- **Processes:** the top 20 by CPU, with GPU time
+
+A panel says "not available on this host" when the Mac has no such data.
+
+## Remote Macs
+
+Remote monitoring uses your normal ssh setup and needs key-based login, because
+silicon-top never asks for a password. Each Apple Silicon Mac needs mactop
+(`brew install mactop`); silicon-top itself only runs on the machine you
+watch from. If the connection drops, it reconnects.
+
+The Linux builds on the releases page are for watching Macs from a Linux machine.
+
+## Intel Macs
+
+mactop only runs on Apple Silicon. On an Intel Mac, silicon-top uses a small
+built-in shell probe instead, which covers CPU, memory, network, processes,
+thermal state and battery. GPU, power and temperature panels stay empty.
+
+![silicon-top on an Intel Mac](docs/img/intel.png)
+
+## Running with sudo
+
+You don't normally need this. On some newer chips, root improves the Neural
+Engine readings. `--sudo` never prompts, so it needs a sudoers rule such as:
+
+```
+%admin ALL=(root) NOPASSWD: /opt/homebrew/bin/mactop
+```
+
+Your user account can modify that Homebrew binary, so this rule in effect
+gives it root without a password. Leave it out unless you accept that.
+
+## Prometheus
+
+silicon-top doesn't export metrics; mactop does. See
+[docs/prometheus.md](docs/prometheus.md).
+
+## Development
+
+```sh
+make test       # unit tests
+make lint
+make run        # play back a recorded M4 capture; works on Linux too
+make vhs        # re-render the screenshots (needs vhs, ttyd and ffmpeg)
+```
+
+The screenshots use generated data based on an anonymized M4 capture.
+[docs/DESIGN.md](docs/DESIGN.md) explains how it works inside.
+
+Pushing a `v*` tag builds the release and updates the Homebrew formula.
+
+## License
+
+[MIT](LICENSE). mactop is a separate project with its own MIT license.

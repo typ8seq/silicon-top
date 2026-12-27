@@ -1,0 +1,6 @@
+/silicon-top
+/dist/
+/fixtures/synth-m4.ndjson
+*.test
+*.out
+.DS_Store
