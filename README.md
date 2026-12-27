@@ -172,10 +172,8 @@ pull request linked from the workflow run.
 
 ## Contributing
 
-Bug reports and ideas are welcome as
-[issues](https://github.com/typ8seq/silicon-top/issues/new/choose). To change
-code, fork the repository and open a pull request. The maintainer reviews and
-merges every change, and checks on outside pull requests run after their approval.
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
+explains how. Report security problems [privately](SECURITY.md).
 
 ## License
 
