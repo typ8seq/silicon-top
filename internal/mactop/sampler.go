@@ -20,6 +20,7 @@ import (
 type Event struct {
 	Host    string
 	Sample  *Sample
+	Extra   *Extra // full process list and network settings
 	Status  string // human-readable state change ("connecting", "reconnecting in 4s")
 	Err     error  // a failure; the Source keeps retrying unless ctx is done
 	BadLine bool   // true when a line failed to decode (Err holds the reason)
@@ -42,6 +43,7 @@ type Options struct {
 	Path     string        // explicit mactop path ("" = resolve)
 	Fallback bool          // use the Intel probe when the host is x86_64
 	Probe    []byte        // the probe script (see internal/probe)
+	Extras   string        // the extras script; "" = rely on mactop alone
 }
 
 // MinVersion is the lowest mactop release whose headless schema has the
@@ -297,6 +299,11 @@ func (l *Local) Name() string {
 // Run implements Source.
 func (l *Local) Run(ctx context.Context, out chan<- Event) {
 	host := l.Name()
+	if l.Opts.Extras != "" && runtime.GOOS == "darwin" {
+		go runExtras(ctx, host, func(ctx context.Context) *exec.Cmd {
+			return exec.CommandContext(ctx, "sh", "-c", l.Opts.Extras, "sh", l.Opts.extrasPause())
+		}, out)
+	}
 	supervise(ctx, host, out, func(ctx context.Context) (bool, error) {
 		if runtime.GOOS == "darwin" && runtime.GOARCH == "amd64" {
 			return l.runProbe(ctx, host, out)
@@ -393,6 +400,12 @@ func (s *SSH) Name() string { return s.Host }
 
 // Run implements Source.
 func (s *SSH) Run(ctx context.Context, out chan<- Event) {
+	if s.Opts.Extras != "" {
+		go runExtras(ctx, s.Host, func(ctx context.Context) *exec.Cmd {
+			script := "set -- " + s.Opts.extrasPause() + "\n" + s.Opts.Extras
+			return exec.CommandContext(ctx, "ssh", SSHArgs(s.Host, script)...)
+		}, out)
+	}
 	supervise(ctx, s.Host, out, func(ctx context.Context) (bool, error) {
 		send(ctx, out, Event{Host: s.Host, Status: "connecting"})
 		cmd := exec.CommandContext(ctx, "ssh", SSHArgs(s.Host, RemoteScript(s.Opts))...)

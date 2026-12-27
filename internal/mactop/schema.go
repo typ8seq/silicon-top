@@ -51,6 +51,10 @@ type Sample struct {
 	Battery      *Battery     `json:"battery,omitempty"`
 	PowerSupply  *PowerSupply `json:"power_supply,omitempty"`
 
+	// Extra is not part of mactop's output. Demo fixtures embed it so replays
+	// can show what silicon-top otherwise collects itself.
+	Extra *Extra `json:"silicon_top_extra,omitempty"`
+
 	// Received is when silicon-top decoded the line. It is not part of the
 	// wire format and is set by the decoder.
 	Received time.Time `json:"-"`

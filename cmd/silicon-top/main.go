@@ -88,6 +88,7 @@ func run(args []string) error {
 		Path:     *mactopPath,
 		Fallback: !*noFallback,
 		Probe:    probe.Intel,
+		Extras:   probe.Extras,
 	}
 
 	var sources []mactop.Source

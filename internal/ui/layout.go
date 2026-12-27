@@ -54,9 +54,12 @@ func Layout(width, height, cores int) Grid {
 	if cores > 16 {
 		rowA = clampInt(2+2+(cores+3)/4, 7, 14)
 	}
-	rowB, rowC, rowD, procMin := 7, 9, 5, 6
+	rowB, rowC, rowD, procMin := 7, 9, 6, 6
 
 	shrink := func(total int) int { return rowA + rowB + rowC + rowD + procMin - total }
+	if shrink(height) > 0 {
+		rowD = 5
+	}
 	if shrink(height) > 0 {
 		rowD = 0
 	}

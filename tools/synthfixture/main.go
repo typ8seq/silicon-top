@@ -42,6 +42,10 @@ func main() {
 		}
 		base = append(base, m)
 	}
+	// mactop's first sample has no CPU deltas yet, so it shows every process idle.
+	if len(base) > 1 {
+		base = base[1:]
+	}
 	if len(base) == 0 {
 		fatal(fmt.Errorf("no lines in %s", *in))
 	}
@@ -55,6 +59,7 @@ func main() {
 		phase := float64(i) / 40
 		m := jitter(src, rng, phase, "").(map[string]any)
 		reconcile(m)
+		m["silicon_top_extra"] = extras(i, m)
 		m["timestamp"] = t0.Add(time.Duration(i) * *interval).Format(time.RFC3339)
 		b, _ := json.Marshal(m)
 		out.Write(b)
@@ -122,6 +127,40 @@ func reconcile(m map[string]any) {
 		}
 		soc["total_power"] = sum
 	}
+}
+
+// extras invents what silicon-top collects outside mactop: a long process
+// list, including big idle ones, and network settings.
+func extras(i int, m map[string]any) map[string]any {
+	procs := []any{}
+	seen := map[any]bool{}
+	add := func(pid any, cmd any, kb float64) {
+		if seen[pid] {
+			return
+		}
+		seen[pid] = true
+		procs = append(procs, map[string]any{"pid": pid, "command": cmd, "cpu_percent": 0, "gpu_ms_per_sec": 0,
+			"memory_percent": kb / (16 << 20) * 100, "rss_kb": math.Round(kb)})
+	}
+	for k, b := range []struct {
+		cmd string
+		mb  float64
+	}{{"Google Chrome Helper (Renderer)", 1240}, {"Docker Desktop VM", 2210}, {"Slack Helper (Renderer)", 640}, {"Photos", 580}, {"Google Chrome Helper (Renderer)", 512},
+		{"mds_stores", 310}, {"Spotify", 296}, {"Mail", 284}, {"Preview", 173}, {"Notes", 121}, {"photoanalysisd", 95}, {"mediaanalysisd", 92}} {
+		add(float64(2100+k*37), b.cmd, b.mb*1024)
+	}
+	if live, ok := m["processes"].([]any); ok {
+		for _, p := range live {
+			q := p.(map[string]any)
+			kb, _ := q["rss_kb"].(float64)
+			add(q["pid"], q["command"], kb)
+		}
+	}
+	for k := range 380 {
+		add(float64(300+k), []string{"cfprefsd", "distnoted", "trustd", "secd", "mdworker_shared", "nsurlsessiond"}[k%6], float64(2048+k*13%9000))
+	}
+	return map[string]any{"processes": procs, "net": map[string]any{"default": "en1", "interfaces": []any{map[string]any{
+		"name": "en1", "ip": "192.168.1.20", "mask": "255.255.255.0", "gateway": "192.168.1.1", "dhcp": "192.168.1.1", "dns": []any{"1.1.1.1", "9.9.9.9"}}}}}
 }
 
 func frozen(key string) bool {

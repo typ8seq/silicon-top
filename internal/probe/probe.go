@@ -9,3 +9,9 @@ import _ "embed"
 //
 //go:embed intel.sh
 var Intel []byte
+
+// Extras is a POSIX shell script that lists every process and the network
+// addresses, neither of which mactop's stream has.
+//
+//go:embed extras.sh
+var Extras string

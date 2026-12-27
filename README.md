@@ -75,11 +75,13 @@ silicon-top --theme nord --interval 500ms --history 10m
 | Key | Action |
 |---|---|
 | `tab` / `shift+tab` | move focus between panels |
-| `p` | expand the process list |
+| `p` | all processes, full screen |
+| `m` / `c` | sort processes by memory / by CPU |
 | `t` | expand temperatures |
 | `/` | filter processes by command or PID (`esc` clears) |
-| `s` | change process sort: CPU, GPU, memory %, RSS, PID |
-| `i` | volumes, listening ports, Thunderbolt, RDMA, Neural Engine |
+| `s` | next process sort: CPU, memory, GPU, PID |
+| `↑` `↓`, `pgup` `pgdn`, `g` `G` | scroll the process list |
+| `i` | network details, volumes, listening ports, Thunderbolt, RDMA, Neural Engine |
 | `1`–`9`, `[`, `]` | switch host |
 | `?` | help |
 | `q` | quit |
@@ -109,8 +111,12 @@ silicon-top --theme nord --interval 500ms --history 10m
   "Other" is everything outside the CPU, GPU, Neural Engine and memory.
 - **Memory:** use, swap, compression, pressure, and DRAM read/write bandwidth
 - **Temperatures and fans:** grouped sensors, with fan speed against target
-- **Network and disk:** throughput and the Wi-Fi link
-- **Processes:** the top 20 by CPU, with GPU time
+- **Network and disk:** throughput, the Wi-Fi link, IP address, gateway, DHCP
+  server and DNS servers
+- **Processes:** every process, by CPU or memory. Terminals at least 120
+  columns wide also show the top memory users alongside. Memory is resident
+  size (RSS), which can differ from Activity Monitor's "Memory" column. GPU
+  time is only known for the 20 busiest processes, the ones mactop reports.
 
 A panel says "not available on this host" when the Mac has no such data.
 
@@ -119,7 +125,8 @@ A panel says "not available on this host" when the Mac has no such data.
 Remote monitoring uses your normal ssh setup and needs key-based login, because
 silicon-top never asks for a password. Each Apple Silicon Mac needs mactop
 (`brew install mactop`); silicon-top itself only runs on the machine you
-watch from. If the connection drops, it reconnects.
+watch from. It opens two ssh connections to each Mac, one for mactop and one for
+the process list and network details. If the connection drops, it reconnects.
 
 The Linux builds on the releases page are for watching Macs from a Linux machine.
 

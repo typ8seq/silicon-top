@@ -95,6 +95,8 @@ func (r *Registry) Capacity() int { return r.capacity }
 type Host struct {
 	Name     string
 	Latest   *mactop.Sample
+	Procs    []mactop.Process // every process when extras are available, else mactop's top 20
+	Net      *mactop.NetInfo  // nil until extras arrive
 	Caps     Caps
 	Series   *Registry
 	Interval time.Duration
@@ -109,6 +111,8 @@ type Host struct {
 	LastSample time.Time
 
 	fanMaxSince map[int]time.Time
+	allProcs    []mactop.Process
+	extraAt     time.Time
 }
 
 // NewHost returns an empty host with series sized for window/interval.
@@ -145,13 +149,41 @@ func (h *Host) Apply(ev mactop.Event) {
 			h.LastErrAt = time.Now()
 		}
 	}
+	if ev.Extra != nil {
+		h.applyExtra(ev.Extra, time.Now())
+	}
 	if ev.Sample != nil {
 		h.ingest(ev.Sample)
 	}
 }
 
+// extraMaxAge is how long the full process list is trusted once the script
+// that produces it goes quiet.
+const extraMaxAge = 15 * time.Second
+
+func (h *Host) applyExtra(ex *mactop.Extra, now time.Time) {
+	h.allProcs, h.extraAt = ex.Processes, now
+	if ex.Net != nil {
+		h.Net = ex.Net
+	}
+	h.mergeProcs()
+}
+
+func (h *Host) mergeProcs() {
+	if h.Latest != nil {
+		h.Procs = mactop.MergeProcesses(h.allProcs, h.Latest.Processes)
+	}
+}
+
 func (h *Host) ingest(s *mactop.Sample) {
 	h.Latest = s
+	if s.Extra != nil {
+		h.applyExtra(s.Extra, s.Received)
+	}
+	if h.allProcs != nil && s.Received.Sub(h.extraAt) > max(extraMaxAge, 4*h.Interval) {
+		h.allProcs = nil
+	}
+	h.mergeProcs()
 	h.Caps = CapsOf(s, h.Intel)
 	h.Samples++
 	h.LastSample = s.Received

@@ -100,6 +100,15 @@ Unknown fields are ignored (forward compatible). Lines that fail to decode are
 counted and skipped, shown as a "bad lines" counter in the header, never fatal.
 Scanner buffer 4 MiB: `ports` (up to 100) plus Thunderbolt trees make lines large.
 
+### 1.2.1 Extras
+
+mactop sends only the top 20 processes by CPU and no addresses. A second script,
+`internal/probe/extras.sh`, runs alongside it (locally or over its own ssh
+connection) and lists every process with `ps` every 2 s, plus each interface's IPv4
+address, gateway, DHCP server and DNS servers every fifth pass. The model overlays mactop's CPU
+and GPU figures on that list by PID. If the script goes quiet for 15 s, the UI falls
+back to mactop's list.
+
 ### 1.3 Fixture
 
 `fixtures/mactop-m4.ndjson` is a real capture from an M4 Mac mini (4 samples, mactop v2.1.x) with user names, hardware IDs and app names replaced. Capture a longer one with:

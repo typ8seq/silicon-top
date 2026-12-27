@@ -183,8 +183,8 @@ func TestFocusExpandFilterOverlays(t *testing.T) {
 		t.Error("p should expand processes over the grid")
 	}
 	press(a, "s")
-	if !strings.Contains(a.View(), "by gpu") {
-		t.Error("s should cycle sort to gpu")
+	if !strings.Contains(a.View(), "by memory") {
+		t.Error("s should cycle sort to memory")
 	}
 	press(a, "down", "down", "G")
 	if a.procSel < 2 {
@@ -313,5 +313,53 @@ func TestLayoutShrinks(t *testing.T) {
 	g = Layout(200, 60, 24)
 	if g[PanelCPU].H > 14 {
 		t.Error("cpu row capped")
+	}
+}
+
+func TestExtrasFullListAndNetwork(t *testing.T) {
+	a := newApp(t, 170, 50, "mini")
+	ex := &mactop.Extra{Net: &mactop.NetInfo{Default: "en1", Interfaces: []mactop.NetIf{{
+		Name: "en1", IP: "192.168.1.20", Mask: "255.255.255.0", Gateway: "192.168.1.1", DHCP: "192.168.1.2", DNS: []string{"1.1.1.1", "9.9.9.9"},
+	}}}}
+	for i := range 300 {
+		ex.Processes = append(ex.Processes, mactop.Process{PID: 200000 + i, Command: "idle", RSSKB: int64(i)})
+	}
+	ex.Processes[7].Command, ex.Processes[7].RSSKB = "memory-hog", 9<<20
+	feed(a, "mini", loadFixture(t, "mactop-m4.ndjson"), 1)
+	a.Host("mini").Apply(mactop.Event{Host: "mini", Extra: ex})
+
+	v := a.View()
+	checkFrame(t, "extras", v, 170, 50)
+	for _, want := range []string{"192.168.1.20/24", "gateway 192.168.1.1", "DHCP 192.168.1.2", "DNS 1.1.1.1, 9.9.9.9", "Top memory", "memory-hog", " total"} {
+		if !strings.Contains(v, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+	// The hog is idle, so it is only first when sorted by memory.
+	press(a, "m")
+	if v = a.View(); strings.Contains(v, "Top memory") || !strings.Contains(v, "by memory") || !strings.Contains(v, "memory-hog") {
+		t.Error("m should sort the full-width list by memory")
+	}
+	press(a, "c", "p", "G")
+	v = a.View()
+	checkFrame(t, "extras-end", v, 170, 50)
+	if n := strings.Count(v, "idle"); n < 30 {
+		t.Errorf("the last page shows %d processes, want a full page", n)
+	}
+	if a.procSel < 299 {
+		t.Errorf("G should reach the end of the full list, selection = %d", a.procSel)
+	}
+	a.Host("mini").Apply(mactop.Event{Host: "mini", Extra: &mactop.Extra{Processes: ex.Processes[:200]}})
+	if n := strings.Count(a.View(), "idle"); n < 25 {
+		t.Errorf("after the list shrank the page shows %d processes", n)
+	}
+	press(a, "esc", "i")
+	if v = a.View(); !strings.Contains(v, "default route") {
+		t.Error("info overlay should show network details")
+	}
+	for _, sz := range [][2]int{{120, 40}, {119, 39}, {80, 24}, {100, 38}, {200, 60}} {
+		a.Update(tea.WindowSizeMsg{Width: sz[0], Height: sz[1]})
+		press(a, "esc")
+		checkFrame(t, "extras-size", a.View(), sz[0], sz[1])
 	}
 }

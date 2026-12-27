@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"net"
 	"sort"
 	"strings"
 
@@ -197,7 +198,9 @@ func (a *App) wifiLines(h *model.Host, w, hgt int) []string {
 	}
 	nl := s.NetworkLinks
 	var lines []string
+	name := ""
 	if wf := nl.WiFi; wf != nil {
+		name = wf.Interface
 		state := th.Good.Render("connected")
 		if !wf.Connected {
 			state = th.Dim.Render("disconnected")
@@ -206,10 +209,26 @@ func (a *App) wifiLines(h *model.Host, w, hgt int) []string {
 		if wf.Generation != "" {
 			l += th.Dim.Render(" (" + wf.Generation + ")")
 		}
-		lines = append(lines, l)
-		lines = append(lines, fmt.Sprintf("tx %d Mb/s · ", wf.TxRateMbps)+state)
-	} else {
+		lines = append(lines, l+fmt.Sprintf(" · tx %d Mb/s · ", wf.TxRateMbps)+state)
+	}
+	// Without a Wi-Fi address, describe whatever carries the default route.
+	it := h.Net.Interface(name)
+	if it == nil && h.Net != nil {
+		if it = h.Net.Interface(h.Net.Default); it != nil && name != it.Name {
+			lines = append(lines, th.Accent.Bold(true).Render(it.Name)+" wired")
+		}
+	}
+	if len(lines) == 0 {
 		lines = append(lines, th.Dim.Render("no Wi-Fi interface reported"))
+	}
+	if it != nil {
+		lines = append(lines, a.netField("IP", cidr(it))+"  "+a.netField("gateway", it.Gateway))
+		dhcp, dns := a.netField("DHCP", dhcpText(it)), th.Dim.Render("DNS ")
+		if room := hgt - len(lines); room >= 2 {
+			lines = append(lines, dhcp, dns+fitList(it.DNS, w-4))
+		} else {
+			lines = append(lines, dhcp+"  "+dns+fitList(it.DNS, w-lipgloss.Width(dhcp)-6))
+		}
 	}
 	var up []string
 	down := 0
@@ -229,6 +248,50 @@ func (a *App) wifiLines(h *model.Host, w, hgt int) []string {
 	return lines
 }
 
+func (a *App) netField(label, v string) string {
+	if v == "" {
+		v = "—"
+	}
+	return a.cfg.Theme.Dim.Render(label+" ") + v
+}
+
+// cidr renders the address with its prefix length when the mask is known.
+func cidr(it *mactop.NetIf) string {
+	if m := net.ParseIP(it.Mask).To4(); m != nil {
+		if ones, bits := net.IPMask(m).Size(); bits == 32 {
+			return fmt.Sprintf("%s/%d", it.IP, ones)
+		}
+	}
+	return it.IP
+}
+
+func dhcpText(it *mactop.NetIf) string {
+	if it.DHCP == "" {
+		return "not used"
+	}
+	return it.DHCP
+}
+
+// fitList joins as many items as fit in w cells and counts the rest.
+func fitList(items []string, w int) string {
+	if len(items) == 0 {
+		return "—"
+	}
+	for n := len(items); n > 1; n-- {
+		s := strings.Join(items[:n], ", ")
+		if n < len(items) {
+			s += fmt.Sprintf(" +%d", len(items)-n)
+		}
+		if lipgloss.Width(s) <= w {
+			return s
+		}
+	}
+	if len(items) > 1 {
+		return fmt.Sprintf("%s +%d", items[0], len(items)-1)
+	}
+	return items[0]
+}
+
 // ---------------------------------------------------------------------------
 // Processes
 
@@ -236,41 +299,70 @@ type procSort int
 
 const (
 	sortCPU procSort = iota
-	sortGPU
 	sortMem
-	sortRSS
+	sortGPU
 	sortPID
 	sortCount
 )
 
+// splitProcsWidth is the terminal width from which the process row is split.
+const splitProcsWidth = 120
+
 func (p procSort) String() string {
-	return [...]string{"cpu", "gpu", "mem", "rss", "pid"}[p]
+	return [...]string{"cpu", "memory", "gpu", "pid"}[p]
 }
 
-func (a *App) filteredProcs(s *mactop.Sample) []mactop.Process {
+func (a *App) filteredProcs(h *model.Host) []mactop.Process {
 	q := strings.ToLower(strings.TrimSpace(a.filter.Value()))
-	procs := make([]mactop.Process, 0, len(s.Processes))
-	for _, p := range s.Processes {
+	procs := make([]mactop.Process, 0, len(h.Procs))
+	for _, p := range h.Procs {
 		if q == "" || strings.Contains(strings.ToLower(p.Command), q) || strings.Contains(fmt.Sprint(p.PID), q) {
 			procs = append(procs, p)
 		}
 	}
+	sortProcs(procs, a.procSort)
+	return procs
+}
+
+func sortProcs(procs []mactop.Process, by procSort) {
 	sort.SliceStable(procs, func(i, j int) bool {
 		x, y := procs[i], procs[j]
-		switch a.procSort {
+		switch by {
 		case sortGPU:
 			return x.GPUMsPerS > y.GPUMsPerS
 		case sortMem:
-			return x.MemPercent > y.MemPercent
-		case sortRSS:
 			return x.RSSKB > y.RSSKB
 		case sortPID:
 			return x.PID < y.PID
 		default:
+			if x.CPUPercent == y.CPUPercent {
+				return x.RSSKB > y.RSSKB
+			}
 			return x.CPUPercent > y.CPUPercent
 		}
 	})
-	return procs
+}
+
+// topMemLines is the compact list of the biggest memory users.
+func (a *App) topMemLines(h *model.Host, w, hgt int) []string {
+	th := a.cfg.Theme
+	if h.Latest == nil {
+		return a.waiting(h)
+	}
+	if len(h.Procs) == 0 {
+		return a.na()
+	}
+	procs := append([]mactop.Process(nil), h.Procs...)
+	sortProcs(procs, sortMem)
+	lines := []string{th.Dim.Render(widgets.Right("PID", 7)) + th.Accent.Bold(true).Render(widgets.Right("RSS", 10)+widgets.Right("MEM%", 7)) + "  " + th.Dim.Render("COMMAND")}
+	for i := 0; i < len(procs) && i < hgt-1; i++ {
+		p := procs[i]
+		lines = append(lines, widgets.Right(fmt.Sprint(p.PID), 7)+
+			th.Mem.Render(widgets.Right(widgets.Bytes(float64(p.RSSKB)*1024), 10))+
+			widgets.Right(fmt.Sprintf("%.1f", p.MemPercent), 7)+
+			"  "+widgets.Fit(p.Command, max(w-26, 4)))
+	}
+	return lines
 }
 
 func (a *App) procsLines(h *model.Host, w, hgt int, focused bool) []string {
@@ -279,10 +371,10 @@ func (a *App) procsLines(h *model.Host, w, hgt int, focused bool) []string {
 	if s == nil {
 		return a.waiting(h)
 	}
-	if !h.Caps.Processes {
+	if len(h.Procs) == 0 {
 		return a.na()
 	}
-	procs := a.filteredProcs(s)
+	procs := a.filteredProcs(h)
 	col := func(name string, ps procSort, width int) string {
 		cell := widgets.Right(name, width)
 		if ps == a.procSort {
@@ -290,9 +382,10 @@ func (a *App) procsLines(h *model.Host, w, hgt int, focused bool) []string {
 		}
 		return th.Dim.Render(cell)
 	}
-	hdr := col("PID", sortPID, 7) + col("CPU%", sortCPU, 7) + col("GPU ms/s", sortGPU, 9) + col("MEM%", sortMem, 7) + col("RSS", sortRSS, 10) + "  " + th.Dim.Render("COMMAND")
+	hdr := col("PID", sortPID, 7) + col("CPU%", sortCPU, 7) + col("GPU ms/s", sortGPU, 9) + col("MEM%", sortMem, 7) + col("RSS", sortMem, 10) + "  " + th.Dim.Render("COMMAND")
 	lines := []string{hdr}
 	rows := hgt - 1
+	a.procRows = rows
 	if rows <= 0 {
 		return lines
 	}
@@ -305,6 +398,8 @@ func (a *App) procsLines(h *model.Host, w, hgt int, focused bool) []string {
 	if a.procSel >= a.procOffset+rows {
 		a.procOffset = a.procSel - rows + 1
 	}
+	// Stay on a full page when the list shrinks or the window grows.
+	a.procOffset = min(a.procOffset, max(len(procs)-rows, 0))
 	cmdW := w - 40 - 2
 	for i := a.procOffset; i < len(procs) && i < a.procOffset+rows; i++ {
 		p := procs[i]
@@ -341,6 +436,18 @@ func (a *App) infoLines(h *model.Host, w, hgt int) []string {
 	var lines []string
 	sec := func(t string) { lines = append(lines, th.Title.Render(t)) }
 
+	if h.Net != nil {
+		sec("Network")
+		for i := range h.Net.Interfaces {
+			it := &h.Net.Interfaces[i]
+			l := "  " + widgets.Fit(it.Name, 5) + a.netField("IP", cidr(it)) + "  " + a.netField("gateway", it.Gateway) + "  " + a.netField("DHCP", dhcpText(it))
+			if it.Name == h.Net.Default {
+				l += th.Good.Render("  default route")
+			}
+			lines = append(lines, l, "       "+a.netField("DNS", strings.Join(it.DNS, ", ")))
+		}
+		lines = append(lines, "")
+	}
 	sec("Volumes")
 	if len(s.Volumes) == 0 {
 		lines = append(lines, th.Dim.Render("  none reported"))

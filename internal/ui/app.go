@@ -4,6 +4,7 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -66,6 +67,7 @@ type App struct {
 	procSort   procSort
 	procSel    int
 	procOffset int
+	procRows   int // rows visible at the last render, for paging
 
 	now  time.Time
 	quit bool
@@ -206,18 +208,23 @@ func (a *App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, k.PrevPanel):
 		a.focus = (a.focus + panelCount - 1) % panelCount
 	case key.Matches(msg, k.Sort):
-		a.procSort = (a.procSort + 1) % sortCount
-		a.procSel, a.procOffset = 0, 0
+		a.sortBy((a.procSort + 1) % sortCount)
+	case key.Matches(msg, k.ByCPU):
+		a.sortBy(sortCPU)
+	case key.Matches(msg, k.ByMem):
+		a.sortBy(sortMem)
 	case key.Matches(msg, k.Up):
-		if a.procSel > 0 {
-			a.procSel--
-		}
+		a.moveProc(-1)
 	case key.Matches(msg, k.Down):
-		a.procSel++ // clamped at render time against the live list
+		a.moveProc(1)
+	case key.Matches(msg, k.PageUp):
+		a.moveProc(-max(a.procRows, 1))
+	case key.Matches(msg, k.PageDown):
+		a.moveProc(max(a.procRows, 1))
 	case key.Matches(msg, k.Top):
-		a.procSel = 0
+		a.moveProc(-1 << 20)
 	case key.Matches(msg, k.Bottom):
-		a.procSel = 1 << 20
+		a.moveProc(1 << 20)
 	case key.Matches(msg, k.NextHost):
 		a.switchHost(a.active + 1)
 	case key.Matches(msg, k.PrevHost):
@@ -226,6 +233,18 @@ func (a *App) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		a.switchHost(int(msg.String()[0] - '1'))
 	}
 	return a, nil
+}
+
+func (a *App) sortBy(s procSort) {
+	a.procSort = s
+	a.procSel, a.procOffset = 0, 0
+}
+
+// moveProc moves the process selection and shows it by focusing the list. The
+// upper bound is applied at render time against the live list.
+func (a *App) moveProc(d int) {
+	a.focus = PanelProcs
+	a.procSel = max(a.procSel+d, 0)
 }
 
 func (a *App) toggleOverlay(m overlayMode) {
@@ -288,6 +307,9 @@ func (a *App) procTitle(h *model.Host) string {
 	if q := a.filter.Value(); q != "" {
 		t += " · filter " + q
 	}
+	if n := len(h.Procs); n > 0 {
+		t += fmt.Sprintf(" · %d total", n)
+	}
 	return t
 }
 
@@ -346,6 +368,13 @@ func (a *App) grid(h *model.Host, w, bodyH int) string {
 		case PanelWiFi:
 			lines = a.wifiLines(h, iw, ih)
 		case PanelProcs:
+			// Wide terminals show the biggest memory users next to the main list.
+			if r.W >= splitProcsWidth && a.procSort != sortMem && a.filter.Value() == "" && !a.filtering {
+				lw := r.W * 3 / 5
+				left := a.box(a.procTitle(h), "", a.procsLines(h, lw-4, ih, focused), Rect{r.X, r.Y, lw, r.H}, focused)
+				right := a.box("Top memory", "", a.topMemLines(h, r.W-lw-4, ih), Rect{r.X + lw, r.Y, r.W - lw, r.H}, false)
+				return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+			}
 			lines = a.procsLines(h, iw, ih, focused)
 			return a.box(a.procTitle(h), "", lines, r, focused)
 		}
