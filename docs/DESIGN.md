@@ -318,7 +318,7 @@ interval. No sound, no notifications, no logging.
   `vhs` (renders every `tapes/*.tape` to `docs/img/*.gif|png`), `release`.
 - `.goreleaser.yaml`: darwin and linux, arm64 and amd64 (linux is for remote-only use).
 - `Formula/silicon-top.rb`: installs the release binary and depends on mactop on
-  Apple Silicon. `scripts/formula.sh` generates it and the release job commits it.
+  Apple Silicon. `scripts/formula.sh` generates it and the release job proposes it on a branch.
 - VHS tapes: `tapes/overview.tape` (120×40, replay M4 fixture, 5 s), `tapes/processes.tape`
   (press `p`, filter), `tapes/intel.tape` (replay degraded fixture). Rendered on Linux
   from the replay sampler, so no Mac is needed for docs.
@@ -342,5 +342,5 @@ mactop `internal/app/globals.go`).
 1. Multi-host: concurrent streams, `1`–`9` / `[` `]` switch the displayed host.
 2. Intel fallback probe (§2) is included, on by default, `--no-fallback` disables it.
 3. `i` info overlay shows parsed-but-unlisted fields (volumes, ports, TB, RDMA, ANE).
-4. The repository doubles as its own Homebrew tap; the release job commits the formula.
+4. The repository doubles as its own Homebrew tap; the release job proposes the formula on a branch.
 5. In-tree sparklines and stacked chart; no chart dependency.

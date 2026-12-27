@@ -13,11 +13,11 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
       - run: make lint
@@ -32,32 +32,31 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
-      - uses: goreleaser/goreleaser-action@v6
+      - uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
         with:
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Update the Homebrew formula on main
+      # main only changes through pull requests, so this pushes a branch and
+      # links to the page that opens the pull request.
+      - name: Propose the Homebrew formula
         run: |
+          branch="formula/$GITHUB_REF_NAME"
           scripts/formula.sh "$GITHUB_REF_NAME" dist/checksums.txt > "$RUNNER_TEMP/silicon-top.rb"
           git fetch origin main
-          git checkout -B main origin/main
+          git checkout -B "$branch" origin/main
           mkdir -p Formula
           cp "$RUNNER_TEMP/silicon-top.rb" Formula/silicon-top.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/silicon-top.rb
-          git diff --cached --quiet || git commit -m "chore: formula for $GITHUB_REF_NAME"
-          git push origin main
-
-  homebrew:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: release
-    uses: ./.github/workflows/homebrew.yml
+          git commit -m "chore: formula for $GITHUB_REF_NAME"
+          git push --force origin "$branch"
+          echo "**Homebrew users get this release once you merge the formula:** [open the pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1)" >> "$GITHUB_STEP_SUMMARY"

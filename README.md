@@ -167,7 +167,15 @@ make vhs        # re-render the screenshots (needs vhs, ttyd and ffmpeg)
 The screenshots use generated data based on an anonymized M4 capture.
 [docs/DESIGN.md](docs/DESIGN.md) explains how it works inside.
 
-Pushing a `v*` tag builds the release and updates the Homebrew formula.
+To release, the maintainer pushes a `v*` tag, then merges the Homebrew formula
+pull request linked from the workflow run.
+
+## Contributing
+
+Bug reports and ideas are welcome as
+[issues](https://github.com/typ8seq/silicon-top/issues/new/choose). To change
+code, fork the repository and open a pull request. The maintainer reviews and
+merges every change, and checks on outside pull requests run after their approval.
 
 ## License
 
