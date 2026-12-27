@@ -31,21 +31,25 @@ command, skip that line.
 On Apple Silicon this also installs mactop. To upgrade later, run
 `brew update && brew upgrade silicon-top`.
 
-### Download
+If Homebrew says your Command Line Tools are too outdated, update them in
+System Settings → Software Update, or use the direct download below.
 
-Get the archive for your Mac from the
-[latest release](https://github.com/typ8seq/silicon-top/releases/latest):
-`darwin_arm64` for Apple Silicon, `darwin_amd64` for Intel. Then:
+### Direct download
+
+For Apple Silicon:
 
 ```sh
-tar xzf silicon-top_*_darwin_arm64.tar.gz
-xattr -d com.apple.quarantine silicon-top 2>/dev/null   # if a browser downloaded it
+curl -fsSL https://github.com/typ8seq/silicon-top/releases/latest/download/silicon-top_darwin_arm64.tar.gz | tar xz silicon-top
 sudo mkdir -p /usr/local/bin && sudo mv silicon-top /usr/local/bin/
-brew install mactop                                     # Apple Silicon only
+brew install mactop
 ```
 
-The binaries are not notarized by Apple, so macOS blocks a browser download
-until the quarantine flag is removed. Homebrew installs are not affected.
+On an Intel Mac, use `silicon-top_darwin_amd64.tar.gz` and skip mactop.
+
+Each [release](https://github.com/typ8seq/silicon-top/releases/latest) includes
+`checksums.txt`. The binaries are not notarized by Apple, so if you download
+the archive in a browser instead, macOS blocks the program until you run
+`xattr -d com.apple.quarantine silicon-top`.
 
 ### From source
 

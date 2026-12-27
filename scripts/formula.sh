@@ -7,7 +7,7 @@ sums=$2
 base="https://github.com/typ8seq/silicon-top/releases/download/v$version"
 
 sha() {
-	s=$(awk -v f="silicon-top_${version}_darwin_$1.tar.gz" '$2 == f { print $1 }' "$sums")
+	s=$(awk -v f="silicon-top_darwin_$1.tar.gz" '$2 == f { print $1 }' "$sums")
 	[ "${#s}" -eq 64 ] || { echo "no checksum for darwin_$1 in $sums" >&2; exit 1; }
 	echo "$s"
 }
@@ -25,14 +25,14 @@ class SiliconTop < Formula
   depends_on :macos
 
   on_arm do
-    url "$base/silicon-top_${version}_darwin_arm64.tar.gz"
+    url "$base/silicon-top_darwin_arm64.tar.gz"
     sha256 "$arm"
 
     depends_on "mactop"
   end
 
   on_intel do
-    url "$base/silicon-top_${version}_darwin_amd64.tar.gz"
+    url "$base/silicon-top_darwin_amd64.tar.gz"
     sha256 "$intel"
   end
 
