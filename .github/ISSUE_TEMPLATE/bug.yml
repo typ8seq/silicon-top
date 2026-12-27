@@ -1,0 +1,45 @@
+name: Bug report
+description: Something is broken or shows the wrong thing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Issues are public. Screens show process names, IP addresses and host names, so redact what you don't want to share."
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include what you expected instead, and a screenshot if it helps.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      placeholder: |
+        1. Run `silicon-top --remote ...`
+        2. Press `m`
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of `silicon-top --version` and `mactop --version`
+      placeholder: silicon-top 0.2.0, mactop 2.1.8
+    validations: { required: true }
+  - type: input
+    id: mac
+    attributes:
+      label: Mac and macOS version
+      placeholder: MacBook Pro M4 Pro, macOS 27.3
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where were you monitoring?
+      options: [This Mac, Another Mac over ssh, Several Macs]
+    validations: { required: true }
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal app and window size
+      placeholder: iTerm2, 180x50

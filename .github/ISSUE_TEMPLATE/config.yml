@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/typ8seq/silicon-top/security/advisories/new
+    about: Report it privately here, not in a public issue.
+  - name: Wrong or missing sensor reading
+    url: https://github.com/metaspartan/mactop/issues
+    about: If mactop shows the same wrong value, the fix belongs there.

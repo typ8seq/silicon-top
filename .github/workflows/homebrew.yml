@@ -2,7 +2,9 @@ name: homebrew
 
 # Install the published release the way the README says to.
 on:
-  workflow_call:
+  push:
+    branches: [main]
+    paths: [Formula/silicon-top.rb]
   workflow_dispatch:
 
 permissions:
@@ -10,11 +12,7 @@ permissions:
 
 jobs:
   install:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     env:
       HOMEBREW_NO_ASK: 1
       FORMULA: typ8seq/silicon-top/silicon-top
