@@ -8,6 +8,8 @@ An nvtop-style terminal monitor for Apple Silicon Macs: CPU clusters, GPU,
 power, memory bandwidth, temperatures, fans and processes on one screen, for
 this Mac or for several Macs over ssh.
 
+**[Try to overload a pretend one in your browser →](https://typ8seq.github.io/silicon-top/)**
+
 ![silicon-top overview](docs/img/overview.gif)
 
 The readings come from [mactop](https://github.com/metaspartan/mactop).

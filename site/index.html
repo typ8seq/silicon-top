@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="catppuccin-mocha">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>silicon-top: watch your Mac sweat</title>
+<meta name="description" content="A terminal monitor for Apple Silicon Macs. Overload a pretend one in your browser, then install the real thing.">
+<meta property="og:title" content="silicon-top: watch your Mac sweat">
+<meta property="og:description" content="A terminal monitor for Apple Silicon Macs. Overload a pretend one in your browser, then install the real thing.">
+<meta property="og:image" content="https://typ8seq.github.io/silicon-top/overview.png">
+<meta property="og:url" content="https://typ8seq.github.io/silicon-top/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231e1e2e'/%3E%3Cpath d='M3 9h2v4H3z' fill='%23a6e3a1'/%3E%3Cpath d='M7 6h2v7H7z' fill='%23f9e2af'/%3E%3Cpath d='M11 3h2v10h-2z' fill='%23f38ba8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#install">Skip to install</a>
+
+<header class="top">
+  <h1>
+    <span class="sr">silicon-top</span>
+    <canvas id="die" aria-hidden="true"></canvas>
+  </h1>
+  <div class="intro">
+    <p class="lede">Watch your Mac sweat. A terminal monitor for Apple Silicon: cores, GPU, power, heat and whatever is eating your memory.</p>
+    <p class="links">
+      <a class="btn main" href="#install">Install</a>
+      <a class="btn" href="https://github.com/typ8seq/silicon-top">GitHub</a>
+    </p>
+  </div>
+</header>
+
+<main>
+<section class="play" aria-labelledby="play-h">
+  <div class="play-head">
+    <h2 id="play-h">Go on, overload it</h2>
+    <p>This Mac is pretend, so nothing gets hurt. Give it work, then click a process to kill it.</p>
+  </div>
+
+  <div class="jobs" id="jobs" role="group" aria-label="Give the pretend Mac work"></div>
+
+  <div class="term" id="term">
+    <div class="bar">
+      <b>silicon-top</b><span id="h-host"></span><span id="h-chip"></span><span id="h-therm"></span><span id="h-note"></span>
+      <span class="live">● simulated</span>
+    </div>
+    <div class="grid">
+      <section class="panel cpu"><h3>CPU</h3><div id="p-cpu"></div></section>
+      <section class="panel gpu"><h3>GPU</h3><div id="p-gpu"></div></section>
+      <section class="panel power"><h3>Power</h3><div id="p-power"></div></section>
+      <section class="panel mem"><h3>Memory</h3><div id="p-mem"></div></section>
+      <section class="panel temps"><h3>Temps</h3><div id="p-temps"></div></section>
+      <section class="panel fans"><h3>Fans</h3><div id="p-fans"></div></section>
+      <section class="panel procs"><h3 id="procs-h">Processes · by cpu</h3>
+        <div class="ptable">
+          <div class="prow phead" aria-hidden="true"><span>PID</span><span>CPU%</span><span class="opt">GPU ms/s</span><span>RSS</span><span>COMMAND</span></div>
+          <div id="p-procs"></div>
+        </div>
+      </section>
+    </div>
+    <div class="keys">
+      <span class="keyset" role="group" aria-label="Host">
+        <button type="button" data-host="0"><kbd>1</kbd> mac-mini</button>
+        <button type="button" data-host="1"><kbd>2</kbd> studio</button>
+        <button type="button" data-host="2"><kbd>3</kbd> old-intel</button>
+      </span>
+      <button type="button" id="b-sort"><kbd>s</kbd> sort</button>
+      <button type="button" id="b-theme"><kbd>c</kbd> <span id="theme-name">catppuccin-mocha</span></button>
+      <button type="button" id="b-noise" aria-pressed="false"><kbd>f</kbd> fan noise: <span id="noise-state">off</span></button>
+    </div>
+  </div>
+  <p class="sr" id="say" aria-live="polite"></p>
+</section>
+
+<section class="real" aria-labelledby="real-h">
+  <h2 id="real-h">The real one lives in your terminal</h2>
+  <figure>
+    <img src="overview.png" width="1480" height="860" loading="lazy" alt="silicon-top running in a terminal, with panels for CPU, GPU, power, memory bandwidth, memory, temperatures, fans, network, Wi-Fi and processes">
+  </figure>
+  <div class="facts">
+    <p><b>Watch the whole shelf.</b> Add <code>--remote me@studio</code> for each Mac you can reach over ssh, then flip between them with the number keys.</p>
+    <p><b>No root.</b> It asks <a href="https://github.com/metaspartan/mactop">mactop</a> for the readings and draws them. It never asks for your password.</p>
+    <p><b>Old Intel Mac?</b> You get CPU, memory, network and processes. The other panels admit they have nothing.</p>
+  </div>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-h">
+  <h2 id="install-h">Install it on your Mac</h2>
+  <div class="tabs" role="tablist" aria-label="Install method">
+    <button type="button" role="tab" id="t-curl" aria-controls="i-curl" aria-selected="true">Download</button>
+    <button type="button" role="tab" id="t-brew" aria-controls="i-brew" aria-selected="false" tabindex="-1">Homebrew</button>
+    <button type="button" role="tab" id="t-go" aria-controls="i-go" aria-selected="false" tabindex="-1">Go</button>
+  </div>
+  <div class="cmd" role="tabpanel" id="i-curl" aria-labelledby="t-curl">
+    <pre tabindex="0"><code>curl -fsSL https://github.com/typ8seq/silicon-top/releases/latest/download/silicon-top_darwin_arm64.tar.gz | tar xz silicon-top
+sudo mkdir -p /usr/local/bin &amp;&amp; sudo mv silicon-top /usr/local/bin/
+brew install mactop</code></pre>
+    <button type="button" class="copy">Copy</button>
+    <p>For an Intel Mac, change <code>arm64</code> to <code>amd64</code> and skip mactop.</p>
+  </div>
+  <div class="cmd" role="tabpanel" id="i-brew" aria-labelledby="t-brew" hidden>
+    <pre tabindex="0"><code>brew tap typ8seq/silicon-top https://github.com/typ8seq/silicon-top
+brew trust --formula typ8seq/silicon-top/silicon-top
+brew install typ8seq/silicon-top/silicon-top</code></pre>
+    <button type="button" class="copy">Copy</button>
+    <p>This brings mactop along. It needs up-to-date Command Line Tools.</p>
+  </div>
+  <div class="cmd" role="tabpanel" id="i-go" aria-labelledby="t-go" hidden>
+    <pre tabindex="0"><code>go install github.com/typ8seq/silicon-top/cmd/silicon-top@latest
+brew install mactop</code></pre>
+    <button type="button" class="copy">Copy</button>
+    <p>Needs a current Go toolchain.</p>
+  </div>
+  <p class="then">Then type <code>silicon-top</code> and find out what Chrome has been doing.</p>
+</section>
+</main>
+
+<footer>
+  <p>MIT licensed. Readings by <a href="https://github.com/metaspartan/mactop">mactop</a>, drawn with <a href="https://github.com/charmbracelet/bubbletea">Bubble Tea</a>. Not affiliated with Apple.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

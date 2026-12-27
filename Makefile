@@ -1,4 +1,4 @@
-.PHONY: build test race lint run run-intel fixture-synth vhs clean release snapshot
+.PHONY: build test race lint run run-intel fixture-synth vhs site clean release snapshot
 
 APP      := silicon-top
 GO       ?= go
@@ -36,6 +36,12 @@ vhs: build fixture-synth
 	@mkdir -p docs/img
 	@for t in tapes/*.tape; do echo "vhs $$t"; vhs $$t; done
 
+# The GitHub Pages site, ready to serve from _site/.
+site:
+	rm -rf _site
+	cp -r site _site
+	cp docs/img/overview.png _site/
+
 snapshot:
 	goreleaser release --snapshot --clean
 
@@ -44,4 +50,4 @@ release:
 
 clean:
 	rm -f $(APP) $(SYNTH)
-	rm -rf dist
+	rm -rf dist _site
