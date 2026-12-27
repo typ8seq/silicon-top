@@ -20,8 +20,13 @@ result. It doesn't need root.
 
 ```sh
 brew tap typ8seq/silicon-top https://github.com/typ8seq/silicon-top
+brew trust --formula typ8seq/silicon-top/silicon-top
 brew install typ8seq/silicon-top/silicon-top
 ```
+
+Current Homebrew versions only load formulae from third-party taps you trust;
+the second line trusts this one formula. If your Homebrew has no `brew trust`
+command, skip that line.
 
 On Apple Silicon this also installs mactop. To upgrade later, run
 `brew update && brew upgrade silicon-top`.
