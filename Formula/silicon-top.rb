@@ -2,25 +2,26 @@
 class SiliconTop < Formula
   desc "Terminal monitor for Apple Silicon Macs, built on mactop"
   homepage "https://github.com/typ8seq/silicon-top"
-  version "0.1.0"
+  version "0.1.2"
   license "MIT"
 
   depends_on :macos
 
   on_arm do
-    url "https://github.com/typ8seq/silicon-top/releases/download/v0.1.0/silicon-top_0.1.0_darwin_arm64.tar.gz"
-    sha256 "b369acba7d70f215f479ea5d40eeb5fd16fdd6b9b69e2e52af8748a5e04455cf"
+    url "https://github.com/typ8seq/silicon-top/releases/download/v0.1.2/silicon-top_darwin_arm64.tar.gz"
+    sha256 "019db9ee7780e7000e54944fc1100f183c0adcfbc407289fd3e2caed43ada0d5"
 
     depends_on "mactop"
   end
 
   on_intel do
-    url "https://github.com/typ8seq/silicon-top/releases/download/v0.1.0/silicon-top_0.1.0_darwin_amd64.tar.gz"
-    sha256 "c90c17b3f0efb0d32a40e6db4b33c3fcc4f90c3be1f0fe6fe5d1833aaa97f305"
+    url "https://github.com/typ8seq/silicon-top/releases/download/v0.1.2/silicon-top_darwin_amd64.tar.gz"
+    sha256 "6c328bc641fd9d68648ccfa758bbdb908cc130629db44bb5abd81ffbf2cb63a8"
   end
 
   def install
     bin.install "silicon-top"
+    prefix.install "THIRD_PARTY_LICENSES"
   end
 
   test do
