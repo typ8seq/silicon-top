@@ -66,6 +66,7 @@ go install github.com/typ8seq/silicon-top/cmd/silicon-top@latest
 ```sh
 silicon-top                                          # this Mac
 silicon-top --remote me@mac-mini                     # another Mac, over ssh
+silicon-top --local --remote me@mac-mini             # this Mac and another one
 silicon-top --remote me@mac-mini --remote me@studio  # several; switch with 1-9
 silicon-top --theme nord --interval 500ms --history 10m
 ```
@@ -93,6 +94,7 @@ silicon-top --theme nord --interval 500ms --history 10m
 | Flag | Default | Meaning |
 |---|---|---|
 | `--remote user@host` | | monitor a Mac over ssh (repeatable) |
+| `--local` | off | with `--remote`, also monitor this Mac |
 | `--interval` | `1s` | time between samples (minimum `100ms`) |
 | `--history` | `5m` | how much history the graphs keep |
 | `--theme` | `catppuccin-mocha` | `catppuccin-mocha`, `dracula`, `nord` or `mono` |
@@ -122,11 +124,52 @@ A panel says "not available on this host" when the Mac has no such data.
 
 ## Remote Macs
 
-Remote monitoring uses your normal ssh setup and needs key-based login, because
-silicon-top never asks for a password. Each Apple Silicon Mac needs mactop
-(`brew install mactop`); silicon-top itself only runs on the machine you
-watch from. It opens two ssh connections to each Mac, one for mactop and one for
-the process list and network details. If the connection drops, it reconnects.
+Each Apple Silicon Mac you want to watch needs mactop (`brew install mactop`).
+silicon-top itself only runs on the machine you watch from.
+
+### Set up ssh
+
+silicon-top never asks for a password, so it needs an ssh key that the other Mac
+accepts. If `ssh me@mac-mini` asks for a password, silicon-top will fail with
+"Permission denied" until you do this once:
+
+1. On the Mac you want to watch, turn on **System Settings → General → Sharing →
+   Remote Login**.
+2. On the machine you watch from, create a key if you don't have one:
+
+   ```sh
+   [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519
+   ```
+
+3. Copy the key to the other Mac. This asks for its password one last time:
+
+   ```sh
+   ssh-copy-id me@mac-mini
+   ```
+
+4. Test it. This should print `ok` without asking for anything:
+
+   ```sh
+   ssh -o BatchMode=yes me@mac-mini echo ok
+   ```
+
+If your key has a passphrase and the test still fails, load the key first with
+`ssh-add --apple-use-keychain ~/.ssh/id_ed25519` (plain `ssh-add` on Linux).
+
+Host aliases from `~/.ssh/config` work too: `silicon-top --remote mini`.
+
+### Watch several Macs
+
+Repeat `--remote` for each Mac, and add `--local` to include the one you're on:
+
+```sh
+silicon-top --local --remote me@mac-mini --remote me@studio
+```
+
+This Mac is host 1 and the others follow in order. Switch with `1`–`9`, `[` and `]`.
+
+silicon-top opens two ssh connections to each Mac, one for mactop and one for the
+process list and network details. If the connection drops, it reconnects.
 
 The Linux builds on the releases page are for watching Macs from a Linux machine.
 

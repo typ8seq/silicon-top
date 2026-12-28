@@ -52,6 +52,7 @@ func run(args []string) error {
 		noFallback = fs.Bool("no-fallback", false, "disable the Intel fallback probe")
 		tempWarn   = fs.Float64("temp-warn", model.DefaultThresholds.TempWarn, "temperature warning threshold (°C)")
 		tempCrit   = fs.Float64("temp-crit", model.DefaultThresholds.TempCrit, "temperature critical threshold (°C)")
+		local      = fs.Bool("local", false, "with --remote: also monitor this Mac")
 		showVer    = fs.Bool("version", false, "print version and exit")
 	)
 	fs.Var(&remotes, "remote", "user@host to stream mactop from over ssh (repeatable)")
@@ -92,15 +93,10 @@ func run(args []string) error {
 	}
 
 	var sources []mactop.Source
-	switch {
-	case *replay != "":
+	if *replay != "" {
 		sources = append(sources, &mactop.Replay{Path: *replay, Interval: *interval, Loop: *loop, Label: "replay"})
-	case len(remotes) > 0:
-		for _, r := range remotes {
-			sources = append(sources, &mactop.SSH{Host: r, Opts: opts})
-		}
-	default:
-		sources = append(sources, &mactop.Local{Opts: opts})
+	} else {
+		sources = liveSources(*local, remotes, opts)
 	}
 	var hosts []string
 	for _, s := range sources {
@@ -114,4 +110,17 @@ func run(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return ui.Run(ctx, cfg, sources)
+}
+
+// liveSources lists the hosts to monitor. This Mac comes first, and is included
+// when asked for or when there are no remotes.
+func liveSources(local bool, remotes []string, opts mactop.Options) []mactop.Source {
+	var sources []mactop.Source
+	if local || len(remotes) == 0 {
+		sources = append(sources, &mactop.Local{Opts: opts})
+	}
+	for _, r := range remotes {
+		sources = append(sources, &mactop.SSH{Host: r, Opts: opts})
+	}
+	return sources
 }
